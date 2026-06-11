@@ -122,10 +122,6 @@ function Users() {
             Thêm người dùng
           </button>
         </div>
-        <div className="glass-panel px-4 py-2 flex items-center gap-2">
-          <span className="text-sm text-slate-400 font-medium">Tổng số:</span>
-          <span className="text-sm font-bold text-white">{users.length}</span>
-        </div>
       </div>
 
       <div className="glass-panel overflow-hidden">
@@ -220,9 +216,9 @@ function Users() {
 
       {/* Modal Add/Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsModalOpen(false)}></div>
-          <div className="glass-panel w-full max-w-lg relative z-10 animate-fade-in">
+          <div className="glass-panel w-full max-w-lg my-auto relative z-10 animate-fade-in">
             <div className="flex items-center justify-between p-6 border-b border-white/10">
               <h3 className="text-xl font-bold">{currentUser ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}</h3>
               <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white/5 rounded-lg">

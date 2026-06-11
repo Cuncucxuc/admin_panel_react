@@ -3,19 +3,25 @@ import {
   LayoutDashboard, 
   MapPin, 
   Users, 
-  MessageSquare, 
-  Settings, 
-  LogOut,
+  MessageSquare,
+  Star,
+  MessageCircle,
   Menu,
   X,
-  Bell,
-  Search
+  Sun,
+  Moon,
+  Compass,
+  Map
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Dashboard from './pages/Dashboard';
 import Destinations from './pages/Destinations';
 import TravelPosts from './pages/TravelPosts';
 import UsersPage from './pages/Users';
+import Reviews from './pages/Reviews';
+import Comments from './pages/Comments';
+import Tours from './pages/Tours';
+import MapView from './pages/MapView';
 
 const SidebarItem = ({ icon: Icon, label, to, active }) => (
   <Link 
@@ -34,6 +40,15 @@ const SidebarItem = ({ icon: Icon, label, to, active }) => (
 function App() {
   const [isSidebarOpen, setSidebarOpen] = useState(true);
   const location = useLocation();
+  const [isDark, setIsDark] = useState(true);
+
+  useEffect(() => {
+    if (isDark) {
+      document.documentElement.classList.remove('light');
+    } else {
+      document.documentElement.classList.add('light');
+    }
+  }, [isDark]);
 
   return (
     <div className="flex min-h-screen bg-dark text-slate-200 overflow-hidden">
@@ -47,39 +62,18 @@ function App() {
             <h1 className="text-xl font-outfit font-bold tracking-tight">TN Admin</h1>
           </div>
 
-          <nav className="flex-1 space-y-2">
-            <SidebarItem 
-              icon={LayoutDashboard} 
-              label="Tổng quan" 
-              to="/" 
-              active={location.pathname === '/'} 
-            />
-            <SidebarItem 
-              icon={MapPin} 
-              label="Điểm đến" 
-              to="/destinations" 
-              active={location.pathname === '/destinations'} 
-            />
-            <SidebarItem 
-              icon={MessageSquare} 
-              label="Bài đăng" 
-              to="/posts" 
-              active={location.pathname === '/posts'} 
-            />
-            <SidebarItem 
-              icon={Users} 
-              label="Người dùng" 
-              to="/users" 
-              active={location.pathname === '/users'} 
-            />
+          <nav className="flex-1 space-y-1 overflow-y-auto">
+            <SidebarItem icon={LayoutDashboard} label="Tổng quan" to="/" active={location.pathname === '/'} />
+            <SidebarItem icon={MapPin} label="Điểm đến" to="/destinations" active={location.pathname === '/destinations'} />
+            <SidebarItem icon={Compass} label="Tuyến du lịch" to="/tours" active={location.pathname === '/tours'} />
+            <SidebarItem icon={MessageSquare} label="Bài đăng" to="/posts" active={location.pathname === '/posts'} />
+            <SidebarItem icon={Users} label="Người dùng" to="/users" active={location.pathname === '/users'} />
+            <SidebarItem icon={Star} label="Đánh giá" to="/reviews" active={location.pathname === '/reviews'} />
+            <SidebarItem icon={MessageCircle} label="Bình luận" to="/comments" active={location.pathname === '/comments'} />
+            <SidebarItem icon={Map} label="Bản đồ" to="/map" active={location.pathname === '/map'} />
           </nav>
 
           <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
-            <SidebarItem icon={Settings} label="Cài đặt" to="/settings" active={location.pathname === '/settings'} />
-            <button className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-all w-full">
-              <LogOut size={20} />
-              <span className="font-medium">Đăng xuất</span>
-            </button>
           </div>
         </div>
       </aside>
@@ -95,19 +89,15 @@ function App() {
             {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
 
-          <div className="hidden md:flex items-center gap-3 bg-white/5 border border-white/10 px-4 py-2 rounded-xl w-96">
-            <Search size={18} className="text-slate-500" />
-            <input 
-              type="text" 
-              placeholder="Tìm kiếm..." 
-              className="bg-transparent border-none outline-none w-full text-sm"
-            />
-          </div>
+          <div className="flex-1" />
 
           <div className="flex items-center gap-6">
-            <button className="relative p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-all">
-              <Bell size={20} />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full border-2 border-dark"></span>
+            <button
+              onClick={() => setIsDark(!isDark)}
+              className="relative p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-all"
+              title={isDark ? 'Chuyển sang sáng' : 'Chuyển sang tối'}
+            >
+              {isDark ? <Sun size={20} /> : <Moon size={20} />}
             </button>
             
             <div className="flex items-center gap-3 pl-6 border-l border-white/10">
@@ -129,8 +119,12 @@ function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/destinations" element={<Destinations />} />
+            <Route path="/tours" element={<Tours />} />
             <Route path="/posts" element={<TravelPosts />} />
             <Route path="/users" element={<UsersPage />} />
+            <Route path="/reviews" element={<Reviews />} />
+            <Route path="/comments" element={<Comments />} />
+            <Route path="/map" element={<MapView />} />
           </Routes>
         </div>
       </main>

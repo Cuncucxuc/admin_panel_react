@@ -37,7 +37,7 @@ function TravelPosts() {
   const fetchPosts = async () => {
     setLoading(true);
     try {
-      const querySnapshot = await getDocs(collection(db, "travel_posts"));
+      const querySnapshot = await getDocs(collection(db, "posts"));
       const docs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setPosts(docs);
     } catch (error) {
@@ -49,7 +49,7 @@ function TravelPosts() {
   const handleDelete = async (id) => {
     if (window.confirm("Bạn có chắc chắn muốn xóa bài đăng này?")) {
       try {
-        await deleteDoc(doc(db, "travel_posts", id));
+        await deleteDoc(doc(db, "posts", id));
         fetchPosts();
       } catch (error) {
         console.error("Lỗi khi xóa:", error);
@@ -58,26 +58,33 @@ function TravelPosts() {
   };
 
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
 
     setUploading(true);
-    const data = new FormData();
-    data.append("file", file);
-    data.append("upload_preset", "ml_default");
-    data.append("cloud_name", "djde6itca");
-
     try {
-      const resp = await fetch(`https://api.cloudinary.com/v1_1/djde6itca/image/upload`, {
-        method: "POST",
-        body: data
-      });
-      const result = await resp.json();
-      setFormData({ ...formData, imageUrls: [result.secure_url] });
+      const uploadedUrls = await Promise.all(files.map(async (file) => {
+        const data = new FormData();
+        data.append("file", file);
+        data.append("upload_preset", "ml_default");
+        data.append("cloud_name", "djde6itca");
+        const resp = await fetch(`https://api.cloudinary.com/v1_1/djde6itca/image/upload`, {
+          method: "POST",
+          body: data
+        });
+        const result = await resp.json();
+        return result.secure_url;
+      }));
+      setFormData({ ...formData, imageUrls: [...(formData.imageUrls || []), ...uploadedUrls] });
     } catch (error) {
       console.error("Lỗi upload:", error);
     }
     setUploading(false);
+  };
+
+  const removeImage = (index) => {
+    const newUrls = formData.imageUrls.filter((_, i) => i !== index);
+    setFormData({ ...formData, imageUrls: newUrls });
   };
 
   const handleSubmit = async (e) => {
@@ -85,12 +92,12 @@ function TravelPosts() {
     setLoading(true);
     try {
       if (currentPost) {
-        await updateDoc(doc(db, "travel_posts", currentPost.id), {
+        await updateDoc(doc(db, "posts", currentPost.id), {
           ...formData,
           updatedAt: new Date()
         });
       } else {
-        await addDoc(collection(db, "travel_posts"), {
+        await addDoc(collection(db, "posts"), {
           ...formData,
           createdAt: new Date()
         });
@@ -222,9 +229,9 @@ function TravelPosts() {
 
       {/* Modal Add/Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsModalOpen(false)}></div>
-          <div className="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto relative z-10 animate-fade-in">
+          <div className="glass-panel w-full max-w-2xl my-auto relative z-10 animate-fade-in">
             <div className="flex items-center justify-between p-6 border-b border-white/10">
               <h3 className="text-xl font-bold">{currentPost ? 'Chỉnh sửa bài đăng' : 'Thêm bài đăng mới'}</h3>
               <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white/5 rounded-lg">
@@ -286,37 +293,44 @@ function TravelPosts() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-400">Hình ảnh</label>
                 <div className="flex flex-col gap-4">
-                  {formData.imageUrls && formData.imageUrls[0] && (
-                    <div className="relative w-full h-48 rounded-xl overflow-hidden group">
-                      <img src={formData.imageUrls[0]} alt="preview" className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button 
-                          type="button"
-                          onClick={() => setFormData({...formData, imageUrls: []})}
-                          className="p-2 bg-red-500 rounded-lg text-white"
-                        >
-                          <Trash2 size={20} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  {(!formData.imageUrls || formData.imageUrls.length === 0) && (
-                    <div className="flex items-center justify-center w-full">
-                      <label className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/10 rounded-xl cursor-pointer hover:bg-white/5 transition-all ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                          {uploading ? (
-                            <Loader2 className="animate-spin text-primary" size={24} />
-                          ) : (
-                            <>
-                              <ImageIcon className="text-slate-500 mb-2" size={24} />
-                              <p className="text-xs text-slate-500">Tải ảnh lên hoặc kéo thả</p>
-                            </>
+                  {/* Grid ảnh đã upload */}
+                  {formData.imageUrls && formData.imageUrls.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {formData.imageUrls.map((url, index) => (
+                        <div key={index} className="relative h-24 rounded-xl overflow-hidden group">
+                          <img src={url} alt={`preview-${index}`} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={() => removeImage(index)}
+                              className="p-1.5 bg-red-500 rounded-lg text-white"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                          {index === 0 && (
+                            <span className="absolute top-1 left-1 text-[10px] bg-primary px-1.5 py-0.5 rounded font-bold">Chính</span>
                           )}
                         </div>
-                        <input type="file" className="hidden" onChange={handleImageUpload} accept="image/*" />
-                      </label>
+                      ))}
                     </div>
                   )}
+                  {/* Nút thêm ảnh */}
+                  <div className="flex items-center justify-center w-full">
+                    <label className={`flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-white/10 rounded-xl cursor-pointer hover:bg-white/5 transition-all ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                      <div className="flex flex-col items-center justify-center">
+                        {uploading ? (
+                          <Loader2 className="animate-spin text-primary" size={24} />
+                        ) : (
+                          <>
+                            <ImageIcon className="text-slate-500 mb-1" size={20} />
+                            <p className="text-xs text-slate-500">Thêm ảnh (có thể chọn nhiều)</p>
+                          </>
+                        )}
+                      </div>
+                      <input type="file" className="hidden" onChange={handleImageUpload} accept="image/*" multiple />
+                    </label>
+                  </div>
                 </div>
               </div>
 
