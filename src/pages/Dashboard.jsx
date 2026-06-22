@@ -270,7 +270,7 @@ function Dashboard() {
   return (
     <div className="space-y-8 animate-fade-in">
       <div className="flex flex-col gap-2">
-        <h2 className="text-3xl font-bold text-white">Chào buổi chiều, Admin 👋</h2>
+        <h2 className="text-3xl font-bold text-white">Chào Admin 👋</h2>
         <p className="text-slate-400">Dưới đây là những gì đang diễn ra với ứng dụng của bạn.</p>
       </div>
 
