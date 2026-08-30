@@ -323,78 +323,78 @@ function Destinations() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-white/5 text-slate-400 text-sm uppercase tracking-wider">
-                <th className="px-6 py-4 font-semibold">Địa điểm</th>
-                <th className="px-6 py-4 font-semibold">Vị trí</th>
-                <th className="px-6 py-4 font-semibold">Danh mục</th>
-                <th className="px-6 py-4 font-semibold">Đánh giá</th>
-                <th className="px-6 py-4 font-semibold text-right">Thao tác</th>
+              <tr className="bg-white/5 text-slate-400 text-xs sm:text-sm uppercase tracking-wider">
+                <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Địa điểm</th>
+                <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Vị trí</th>
+                <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Danh mục</th>
+                <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Đánh giá</th>
+                <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading && destinations.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center">
+                  <td colSpan="5" className="px-3 py-8 sm:px-6 sm:py-12 text-center">
                     <Loader2 className="animate-spin mx-auto text-primary mb-2" size={32} />
                     <p className="text-slate-500">Đang tải dữ liệu...</p>
                   </td>
                 </tr>
               ) : filteredDestinations.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center">
+                  <td colSpan="5" className="px-3 py-8 sm:px-6 sm:py-12 text-center">
                     <Search className="mx-auto text-slate-600 mb-2" size={48} />
                     <p className="text-slate-500">Không tìm thấy kết quả nào</p>
                   </td>
                 </tr>
               ) : filteredDestinations.map((dest) => (
                 <tr key={dest.id} className="hover:bg-white/[0.04] transition-colors group cursor-pointer" onClick={() => setDetailDest(dest)}>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-lg bg-white/5 overflow-hidden flex-shrink-0">
+                  <td className="px-3 py-3 sm:px-6 sm:py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white/5 overflow-hidden flex-shrink-0">
                         {dest.imageUrl ? (
                           <img src={dest.imageUrl} alt={dest.name} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
-                            <ImageIcon size={20} className="text-slate-600" />
+                            <ImageIcon size={18} className="text-slate-600" />
                           </div>
                         )}
                       </div>
                       <div>
-                        <p className="font-bold text-white">{dest.name}</p>
+                        <p className="font-bold text-white text-sm sm:text-base">{dest.name}</p>
                         <p className="text-xs text-slate-500 line-clamp-1">{dest.description}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2 text-slate-400 text-sm">
-                      <MapPin size={14} />
+                  <td className="px-3 py-3 sm:px-6 sm:py-4">
+                    <div className="flex items-center gap-1.5 text-slate-400 text-xs sm:text-sm whitespace-nowrap">
+                      <MapPin size={13} className="shrink-0 text-primary" />
                       {dest.location}
                     </div>
                   </td>
-                  <td className="px-6 py-4">
-                    <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-semibold rounded-full whitespace-nowrap">
+                  <td className="px-3 py-3 sm:px-6 sm:py-4">
+                    <span className="px-2.5 py-0.5 bg-primary/10 text-primary text-[10px] sm:text-xs font-semibold rounded-full whitespace-nowrap">
                       {dest.category}
                     </span>
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-1 text-accent">
-                      <Star size={14} fill="currentColor" />
-                      <span className="text-sm font-bold">{dest.rating}</span>
+                  <td className="px-3 py-3 sm:px-6 sm:py-4">
+                    <div className="flex items-center gap-1 text-accent text-xs sm:text-sm">
+                      <Star size={13} fill="currentColor" />
+                      <span className="font-bold">{dest.rating}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <td className="px-3 py-3 sm:px-6 sm:py-4 text-right">
+                    <div className="flex items-center justify-end gap-1 sm:gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button 
                         onClick={(e) => { e.stopPropagation(); openEditModal(dest); }}
-                        className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
+                        className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
                       >
-                        <Edit2 size={18} />
+                        <Edit2 size={16} />
                       </button>
                       <button 
                         onClick={(e) => { e.stopPropagation(); handleDelete(dest.id); }}
-                        className="p-2 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-400 transition-all"
+                        className="p-1.5 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-400 transition-all"
                       >
-                        <Trash2 size={18} />
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   </td>
