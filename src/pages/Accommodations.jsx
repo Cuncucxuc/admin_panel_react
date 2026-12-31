@@ -15,16 +15,83 @@ import {
   DollarSign,
   Check,
   Ban,
-  Eye,
-  AlertCircle
+  AlertCircle,
+  ExternalLink,
+  Compass,
+  Map as MapIcon
 } from 'lucide-react';
 
-const AccDetailModal = ({ acc, onClose, onDelete, onEdit, onToggleApprove }) => {
+// Ánh xạ mã khu vực mặc định (từ dữ liệu app mobile) sang tên điểm du lịch
+const LEGACY_DESTINATION_MAP = {
+  tp_tn: { name: 'TP. Thái Nguyên', query: 'Thành phố Thái Nguyên, Thái Nguyên' },
+  hnc: { name: 'Hồ Núi Cốc', query: 'Hồ Núi Cốc, Đại Từ, Thái Nguyên' },
+  atk: { name: 'Khu di tích ATK Định Hóa', query: 'Khu di tích ATK Định Hóa, Thái Nguyên' },
+  tcuong: { name: 'Đồi chè Tân Cương', query: 'Đồi chè Tân Cương, Thái Nguyên' }
+};
+
+const getAccommodationAddress = (acc) => acc.address || acc.location || '';
+const getAccommodationPhone = (acc) => acc.phone || acc.contact || '';
+
+const resolveDestinationInfo = (acc, destinations) => {
+  const destId = acc.destinationId;
+  if (!destId) return null;
+
+  const matchedDoc = destinations.find((d) => d.id === destId);
+  if (matchedDoc) {
+    return {
+      id: matchedDoc.id,
+      name: matchedDoc.name,
+      query: `${matchedDoc.name}, ${matchedDoc.location || 'Thái Nguyên'}`
+    };
+  }
+
+  if (LEGACY_DESTINATION_MAP[destId]) {
+    return {
+      id: destId,
+      ...LEGACY_DESTINATION_MAP[destId]
+    };
+  }
+
+  return { id: destId, name: destId, query: `${destId}, Thái Nguyên` };
+};
+
+const getMapEmbedUrl = (acc, destInfo) => {
+  const hasCoords = acc.latitude !== undefined && acc.latitude !== '' && acc.longitude !== undefined && acc.longitude !== '';
+  if (hasCoords) {
+    return `https://maps.google.com/maps?q=${acc.latitude},${acc.longitude}&hl=vi&z=15&output=embed`;
+  }
+  const address = getAccommodationAddress(acc);
+  const query = address ? `${acc.name}, ${address}` : (destInfo?.query || `${acc.name}, Thái Nguyên`);
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&hl=vi&z=15&output=embed`;
+};
+
+const getGoogleMapsLink = (acc, destInfo) => {
+  const hasCoords = acc.latitude !== undefined && acc.latitude !== '' && acc.longitude !== undefined && acc.longitude !== '';
+  if (hasCoords) {
+    return `https://www.google.com/maps/search/?api=1&query=${acc.latitude},${acc.longitude}`;
+  }
+  const address = getAccommodationAddress(acc);
+  const query = address ? `${acc.name}, ${address}` : (destInfo?.query || `${acc.name}, Thái Nguyên`);
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+};
+
+const getDestinationMapLink = (destInfo) => {
+  if (!destInfo) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destInfo.query)}`;
+};
+
+const AccDetailModal = ({ acc, destInfo, onClose, onDelete, onEdit, onToggleApprove }) => {
   if (!acc) return null;
+  const address = getAccommodationAddress(acc);
+  const phone = getAccommodationPhone(acc);
+  const embedUrl = getMapEmbedUrl(acc, destInfo);
+  const mapsLink = getGoogleMapsLink(acc, destInfo);
+  const destMapsLink = getDestinationMapLink(destInfo);
+
   return (
     <div style={{position:'fixed', inset:0, zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center', padding:'1rem'}}>
       <div style={{position:'absolute', inset:0, background:'rgba(0,0,0,0.6)', backdropFilter:'blur(4px)'}} onClick={onClose} />
-      <div className="glass-panel w-full max-w-lg relative animate-fade-in overflow-y-auto" style={{zIndex:10000, maxHeight:'90vh'}}>
+      <div className="glass-panel w-full max-w-2xl relative animate-fade-in overflow-y-auto" style={{zIndex:10000, maxHeight:'90vh'}}>
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-white/10">
           <h3 className="text-lg font-bold">Chi tiết nơi nghỉ ngơi</h3>
@@ -44,9 +111,19 @@ const AccDetailModal = ({ acc, onClose, onDelete, onEdit, onToggleApprove }) => 
 
         {/* Nội dung */}
         <div className="p-5 space-y-4">
-          <div className="flex justify-between items-start">
-            <h4 className="text-xl font-bold text-white">{acc.name}</h4>
-            <span className={`px-2.5 py-1 text-xs font-bold rounded-full ${
+          <div className="flex justify-between items-start gap-3">
+            <div>
+              <h4 className="text-xl font-bold text-white">{acc.name}</h4>
+              {destInfo && (
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/15 text-primary border border-primary/20">
+                    <Compass size={12} />
+                    Gần điểm du lịch: {destInfo.name}
+                  </span>
+                </div>
+              )}
+            </div>
+            <span className={`px-2.5 py-1 text-xs font-bold rounded-full shrink-0 ${
               acc.status === 'approved' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'
             }`}>
               {acc.status === 'approved' ? 'Đã duyệt' : 'Chờ duyệt'}
@@ -56,12 +133,12 @@ const AccDetailModal = ({ acc, onClose, onDelete, onEdit, onToggleApprove }) => 
           <div className="flex flex-col gap-2.5 text-slate-300 text-sm">
             <div className="flex items-center gap-2">
               <MapPin size={16} className="text-primary shrink-0" />
-              <span>{acc.location}</span>
+              <span>{address || 'Chưa cập nhật địa chỉ'}</span>
             </div>
-            {acc.contact && (
+            {phone && (
               <div className="flex items-center gap-2">
                 <Phone size={16} className="text-secondary shrink-0" />
-                <span>{acc.contact}</span>
+                <span>{phone}</span>
               </div>
             )}
             {acc.price && (
@@ -82,6 +159,49 @@ const AccDetailModal = ({ acc, onClose, onDelete, onEdit, onToggleApprove }) => 
               <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">{acc.description}</p>
             </div>
           )}
+
+          {/* Bản đồ vị trí */}
+          <div className="space-y-2 pt-2 border-t border-white/5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-400 font-semibold uppercase flex items-center gap-1.5">
+                <MapIcon size={14} className="text-primary" />
+                Bản đồ vị trí {acc.latitude && acc.longitude ? `(${acc.latitude}, ${acc.longitude})` : ''}
+              </p>
+              <div className="flex items-center gap-2">
+                {destMapsLink && (
+                  <a
+                    href={destMapsLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs text-secondary hover:underline"
+                  >
+                    <Compass size={12} />
+                    Map điểm du lịch
+                  </a>
+                )}
+                <a
+                  href={mapsLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                >
+                  <ExternalLink size={12} />
+                  Mở Google Maps
+                </a>
+              </div>
+            </div>
+            <div className="rounded-xl overflow-hidden border border-white/10 bg-white/5">
+              <iframe
+                src={embedUrl}
+                width="100%"
+                height="240"
+                style={{ border: 0 }}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                title={`Bản đồ ${acc.name}`}
+              />
+            </div>
+          </div>
 
           {/* Nút hành động */}
           <div className="flex flex-col gap-2 pt-4 border-t border-white/5">
@@ -128,6 +248,7 @@ const AccDetailModal = ({ acc, onClose, onDelete, onEdit, onToggleApprove }) => 
 
 function Accommodations() {
   const [accommodations, setAccommodations] = useState([]);
+  const [destinations, setDestinations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentAcc, setCurrentAcc] = useState(null);
@@ -138,10 +259,13 @@ function Accommodations() {
 
   const [formData, setFormData] = useState({
     name: '',
-    location: '',
+    address: '',
     description: '',
     price: '',
-    contact: '',
+    phone: '',
+    destinationId: '',
+    latitude: '',
+    longitude: '',
     imageUrl: '',
     imageUrls: [],
     rating: 4.5,
@@ -149,15 +273,18 @@ function Accommodations() {
   });
 
   useEffect(() => {
-    fetchAccommodations();
+    fetchData();
   }, []);
 
-  const fetchAccommodations = async () => {
+  const fetchData = async () => {
     setLoading(true);
     try {
-      const querySnapshot = await getDocs(collection(db, "accommodations"));
-      const docs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setAccommodations(docs);
+      const [accSnap, destSnap] = await Promise.all([
+        getDocs(collection(db, "accommodations")),
+        getDocs(collection(db, "destinations"))
+      ]);
+      setAccommodations(accSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setDestinations(destSnap.docs.map(d => ({ id: d.id, ...d.data() })));
     } catch (error) {
       console.error("Lỗi khi lấy dữ liệu nhà nghỉ:", error);
     }
@@ -179,13 +306,20 @@ function Accommodations() {
           method: "POST",
           body: data
         });
+        if (!resp.ok) {
+          throw new Error(`Upload thất bại (${resp.status})`);
+        }
         const result = await resp.json();
+        if (!result.secure_url) {
+          throw new Error(result.error?.message || "Không nhận được URL ảnh");
+        }
         return result.secure_url;
       }));
       const newUrls = [...(formData.imageUrls || (formData.imageUrl ? [formData.imageUrl] : [])), ...uploadedUrls];
-      setFormData({ ...formData, imageUrls: newUrls, imageUrl: newUrls[0] });
+      setFormData({ ...formData, imageUrls: newUrls, imageUrl: newUrls[0] || '' });
     } catch (error) {
       console.error("Lỗi upload ảnh:", error);
+      alert("Tải ảnh lên thất bại: " + (error.message || "Vui lòng thử lại!"));
     }
     setUploading(false);
   };
@@ -199,28 +333,46 @@ function Accommodations() {
     e.preventDefault();
     setLoading(true);
     try {
+      const parsedRating = parseFloat(formData.rating);
+      const parsedLat = formData.latitude !== '' && formData.latitude !== null ? parseFloat(formData.latitude) : null;
+      const parsedLng = formData.longitude !== '' && formData.longitude !== null ? parseFloat(formData.longitude) : null;
+
       const dataToSave = {
         name: formData.name,
-        location: formData.location,
+        address: formData.address,
+        location: formData.address,
         description: formData.description,
         price: formData.price,
-        contact: formData.contact,
+        phone: formData.phone,
+        contact: formData.phone,
+        destinationId: formData.destinationId || '',
         imageUrl: formData.imageUrl || formData.imageUrls?.[0] || '',
-        imageUrls: formData.imageUrls || [],
-        rating: formData.rating,
+        imageUrls: (formData.imageUrls || []).filter(Boolean),
+        rating: Number.isNaN(parsedRating) ? 4.5 : Math.min(5, Math.max(1, parsedRating)),
         status: formData.status
       };
-      
+
+      if (parsedLat !== null && !Number.isNaN(parsedLat)) {
+        dataToSave.latitude = parsedLat;
+      }
+      if (parsedLng !== null && !Number.isNaN(parsedLng)) {
+        dataToSave.longitude = parsedLng;
+      }
+
       if (currentAcc) {
         await updateDoc(doc(db, "accommodations", currentAcc.id), dataToSave);
       } else {
-        await addDoc(collection(db, "accommodations"), dataToSave);
+        await addDoc(collection(db, "accommodations"), {
+          ...dataToSave,
+          createdAt: new Date()
+        });
       }
       setIsModalOpen(false);
-      fetchAccommodations();
+      fetchData();
       resetForm();
     } catch (error) {
       console.error("Lỗi khi lưu nhà nghỉ:", error);
+      alert("Lưu nơi nghỉ ngơi thất bại. Vui lòng thử lại!");
     }
     setLoading(false);
   };
@@ -235,6 +387,7 @@ function Accommodations() {
       }
     } catch (error) {
       console.error("Lỗi khi duyệt nhà nghỉ:", error);
+      alert("Cập nhật trạng thái thất bại. Vui lòng thử lại!");
     }
   };
 
@@ -246,6 +399,7 @@ function Accommodations() {
         setDetailAcc(null);
       } catch (error) {
         console.error("Lỗi khi xóa nhà nghỉ:", error);
+        alert("Xóa nơi nghỉ ngơi thất bại. Vui lòng thử lại!");
       }
     }
   };
@@ -253,10 +407,13 @@ function Accommodations() {
   const resetForm = () => {
     setFormData({
       name: '',
-      location: '',
+      address: '',
       description: '',
       price: '',
-      contact: '',
+      phone: '',
+      destinationId: '',
+      latitude: '',
+      longitude: '',
       imageUrl: '',
       imageUrls: [],
       rating: 4.5,
@@ -268,19 +425,33 @@ function Accommodations() {
   const openEditModal = (acc) => {
     setCurrentAcc(acc);
     setFormData({
-      ...acc,
+      name: acc.name || '',
+      address: getAccommodationAddress(acc),
+      description: acc.description || '',
+      price: acc.price || '',
+      phone: getAccommodationPhone(acc),
+      destinationId: acc.destinationId || '',
+      latitude: acc.latitude ?? '',
+      longitude: acc.longitude ?? '',
+      imageUrl: acc.imageUrl || '',
       imageUrls: acc.imageUrls || (acc.imageUrl ? [acc.imageUrl] : []),
+      rating: acc.rating ?? 4.5,
       status: acc.status || 'approved'
     });
     setIsModalOpen(true);
   };
 
   const filteredAccommodations = accommodations.filter((acc) => {
-    const matchSearch = acc.name?.toLowerCase().includes(searchText.toLowerCase()) ||
-      acc.location?.toLowerCase().includes(searchText.toLowerCase());
+    const address = getAccommodationAddress(acc);
+    const destInfo = resolveDestinationInfo(acc, destinations);
+    const q = searchText.toLowerCase();
+    const matchSearch =
+      acc.name?.toLowerCase().includes(q) ||
+      address.toLowerCase().includes(q) ||
+      destInfo?.name?.toLowerCase().includes(q);
     const matchStatus = 
       selectedStatus === 'Tất cả' ||
-      (selectedStatus === 'Chờ duyệt' && acc.status === 'pending') ||
+      (selectedStatus === 'Chờ duyệt' && acc.status !== 'approved') ||
       (selectedStatus === 'Đã duyệt' && acc.status === 'approved');
     return matchSearch && matchStatus;
   });
@@ -290,7 +461,7 @@ function Accommodations() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-white">Quản lý nơi nghỉ ngơi</h2>
-          <p className="text-slate-400 text-sm">Duyệt, thêm, sửa hoặc xóa các địa điểm lưu trú (nhà nghỉ, khách sạn, homestay).</p>
+          <p className="text-slate-400 text-sm">Duyệt, thêm, sửa hoặc xem bản đồ các địa điểm lưu trú theo điểm du lịch.</p>
         </div>
         <button 
           onClick={() => { resetForm(); setIsModalOpen(true); }}
@@ -307,7 +478,7 @@ function Accommodations() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
           <input 
             type="text" 
-            placeholder="Tìm kiếm nơi nghỉ..." 
+            placeholder="Tìm theo tên nơi nghỉ, địa chỉ hoặc điểm du lịch..." 
             className="input-field pl-10"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
@@ -334,7 +505,8 @@ function Accommodations() {
               <tr className="bg-white/5 text-slate-400 text-xs sm:text-sm uppercase tracking-wider">
                 <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Tên nơi nghỉ</th>
                 <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Địa chỉ / Liên hệ</th>
-                <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold font-medium">Mức giá</th>
+                <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Điểm du lịch & Bản đồ</th>
+                <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Mức giá</th>
                 <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold">Trạng thái</th>
                 <th className="px-3 py-3 sm:px-6 sm:py-4 font-semibold text-right">Thao tác</th>
               </tr>
@@ -342,106 +514,146 @@ function Accommodations() {
             <tbody className="divide-y divide-white/5">
               {loading && accommodations.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-3 py-8 sm:px-6 sm:py-12 text-center">
+                  <td colSpan="6" className="px-3 py-8 sm:px-6 sm:py-12 text-center">
                     <Loader2 className="animate-spin mx-auto text-primary mb-2" size={32} />
                     <p className="text-slate-500">Đang tải danh sách nơi nghỉ ngơi...</p>
                   </td>
                 </tr>
               ) : filteredAccommodations.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-3 py-8 sm:px-6 sm:py-12 text-center">
+                  <td colSpan="6" className="px-3 py-8 sm:px-6 sm:py-12 text-center">
                     <AlertCircle className="mx-auto text-slate-600 mb-2" size={48} />
                     <p className="text-slate-500">Không tìm thấy nơi nghỉ ngơi nào</p>
                   </td>
                 </tr>
-              ) : filteredAccommodations.map((acc) => (
-                <tr key={acc.id} className="hover:bg-white/[0.04] transition-colors group cursor-pointer" onClick={() => setDetailAcc(acc)}>
-                  <td className="px-3 py-3 sm:px-6 sm:py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white/5 overflow-hidden flex-shrink-0">
-                        {acc.imageUrl ? (
-                          <img src={acc.imageUrl} alt={acc.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <ImageIcon size={18} className="text-slate-600" />
+              ) : filteredAccommodations.map((acc) => {
+                const address = getAccommodationAddress(acc);
+                const phone = getAccommodationPhone(acc);
+                const destInfo = resolveDestinationInfo(acc, destinations);
+                const mapsLink = getGoogleMapsLink(acc, destInfo);
+
+                return (
+                  <tr key={acc.id} className="hover:bg-white/[0.04] transition-colors group cursor-pointer" onClick={() => setDetailAcc(acc)}>
+                    <td className="px-3 py-3 sm:px-6 sm:py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white/5 overflow-hidden flex-shrink-0">
+                          {acc.imageUrl ? (
+                            <img src={acc.imageUrl} alt={acc.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <ImageIcon size={18} className="text-slate-600" />
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-bold text-white text-sm sm:text-base">{acc.name}</p>
+                          <div className="flex items-center gap-1 mt-0.5 text-accent text-[11px] sm:text-xs font-semibold">
+                            <Star size={11} fill="currentColor" />
+                            <span>{acc.rating || '4.5'}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 sm:px-6 sm:py-4">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5 text-slate-300 text-xs sm:text-sm">
+                          <MapPin size={13} className="shrink-0 text-primary" />
+                          <span className="line-clamp-1">{address || 'Chưa cập nhật'}</span>
+                        </div>
+                        {phone && (
+                          <div className="flex items-center gap-1.5 text-slate-400 text-xs sm:text-sm">
+                            <Phone size={13} className="shrink-0 text-secondary" />
+                            <span>{phone}</span>
                           </div>
                         )}
                       </div>
-                      <div>
-                        <p className="font-bold text-white text-sm sm:text-base">{acc.name}</p>
-                        <div className="flex items-center gap-1 mt-0.5 text-accent text-[11px] sm:text-xs font-semibold">
-                          <Star size={11} fill="currentColor" />
-                          <span>{acc.rating || '4.5'}</span>
+                    </td>
+                    <td className="px-3 py-3 sm:px-6 sm:py-4">
+                      <div className="flex flex-col gap-1.5 items-start">
+                        {destInfo && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
+                            <Compass size={11} />
+                            {destInfo.name}
+                          </span>
+                        )}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setDetailAcc(acc); }}
+                            className="inline-flex items-center gap-1 text-xs text-slate-300 hover:text-primary transition-colors"
+                            title="Xem bản đồ nhúng"
+                          >
+                            <MapIcon size={12} className="text-primary" />
+                            <span>Xem bản đồ</span>
+                          </button>
+                          <a
+                            href={mapsLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-secondary transition-colors"
+                            title="Mở trên Google Maps"
+                          >
+                            <ExternalLink size={12} />
+                            <span>Maps</span>
+                          </a>
                         </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-3 py-3 sm:px-6 sm:py-4">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5 text-slate-400 text-xs sm:text-sm">
-                        <MapPin size={13} className="shrink-0 text-primary" />
-                        <span className="line-clamp-1">{acc.location}</span>
-                      </div>
-                      {acc.contact && (
-                        <div className="flex items-center gap-1.5 text-slate-400 text-xs sm:text-sm">
-                          <Phone size={13} className="shrink-0 text-secondary" />
-                          <span>{acc.contact}</span>
-                        </div>
+                    </td>
+                    <td className="px-3 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm text-slate-300 font-medium whitespace-nowrap">
+                      {acc.price ? (
+                        <span className="flex items-center gap-0.5 text-emerald-400">
+                          <DollarSign size={13} />
+                          {acc.price}
+                        </span>
+                      ) : (
+                        <span className="text-slate-500">Chưa cập nhật</span>
                       )}
-                    </div>
-                  </td>
-                  <td className="px-3 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm text-slate-300 font-medium whitespace-nowrap">
-                    {acc.price ? (
-                      <span className="flex items-center gap-0.5 text-emerald-400">
-                        <DollarSign size={13} />
-                        {acc.price}
-                      </span>
-                    ) : (
-                      <span className="text-slate-500">Chưa cập nhật</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-3 sm:px-6 sm:py-4">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); toggleApproveStatus(acc); }}
-                      className={`px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-xs font-semibold rounded-full hover:brightness-110 active:scale-95 transition-all whitespace-nowrap ${
-                        acc.status === 'approved' 
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                          : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      }`}
-                      title={acc.status === 'approved' ? 'Click để bỏ duyệt' : 'Click để duyệt'}
-                    >
-                      {acc.status === 'approved' ? 'Đã duyệt' : 'Chờ duyệt'}
-                    </button>
-                  </td>
-                  <td className="px-3 py-3 sm:px-6 sm:py-4 text-right">
-                    <div className="flex items-center justify-end gap-1 sm:gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); openEditModal(acc); }}
-                        className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all animate-none"
-                        title="Chỉnh sửa"
+                    </td>
+                    <td className="px-3 py-3 sm:px-6 sm:py-4">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleApproveStatus(acc); }}
+                        className={`px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-xs font-semibold rounded-full hover:brightness-110 active:scale-95 transition-all whitespace-nowrap ${
+                          acc.status === 'approved' 
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                            : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                        }`}
+                        title={acc.status === 'approved' ? 'Click để bỏ duyệt' : 'Click để duyệt'}
                       >
-                        <Edit2 size={16} />
+                        {acc.status === 'approved' ? 'Đã duyệt' : 'Chờ duyệt'}
                       </button>
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); handleDelete(acc.id); }}
-                        className="p-1.5 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-400 transition-all"
-                        title="Xóa"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-3 py-3 sm:px-6 sm:py-4 text-right">
+                      <div className="flex items-center justify-end gap-1 sm:gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); openEditModal(acc); }}
+                          className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
+                          title="Chỉnh sửa"
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); handleDelete(acc.id); }}
+                          className="p-1.5 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-400 transition-all"
+                          title="Xóa"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Modal chi tiết */}
+      {/* Modal chi tiết + Bản đồ */}
       {detailAcc && (
         <AccDetailModal
           acc={detailAcc}
+          destInfo={resolveDestinationInfo(detailAcc, destinations)}
           onClose={() => setDetailAcc(null)}
           onDelete={handleDelete}
           onEdit={openEditModal}
@@ -479,8 +691,8 @@ function Accommodations() {
                   <input 
                     required
                     type="text" 
-                    value={formData.location}
-                    onChange={(e) => setFormData({...formData, location: e.target.value})}
+                    value={formData.address}
+                    onChange={(e) => setFormData({...formData, address: e.target.value})}
                     placeholder="VD: Hoàng Văn Thụ, TP. Thái Nguyên" 
                     className="input-field" 
                   />
@@ -489,22 +701,67 @@ function Accommodations() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-400">Điểm du lịch tương ứng</label>
+                  <select
+                    value={formData.destinationId}
+                    onChange={(e) => setFormData({...formData, destinationId: e.target.value})}
+                    className="input-field"
+                  >
+                    <option value="">-- Chọn điểm du lịch --</option>
+                    <optgroup label="Khu vực phổ biến">
+                      {Object.entries(LEGACY_DESTINATION_MAP).map(([key, info]) => (
+                        <option key={key} value={key}>{info.name}</option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Danh sách điểm đến">
+                      {destinations.map((dest) => (
+                        <option key={dest.id} value={dest.id}>{dest.name}</option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </div>
+                <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-400">Số điện thoại liên hệ</label>
                   <input 
                     type="text" 
-                    value={formData.contact}
-                    onChange={(e) => setFormData({...formData, contact: e.target.value})}
+                    value={formData.phone}
+                    onChange={(e) => setFormData({...formData, phone: e.target.value})}
                     placeholder="VD: 0912 345 678" 
                     className="input-field" 
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-400">Mức giá / Khoảng giá</label>
                   <input 
                     type="text" 
                     value={formData.price}
                     onChange={(e) => setFormData({...formData, price: e.target.value})}
-                    placeholder="VD: 300.000đ - 600.000đ / đêm" 
+                    placeholder="VD: 300.000đ - 600.000đ" 
+                    className="input-field" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-400">Vĩ độ (Latitude)</label>
+                  <input 
+                    type="number" 
+                    step="any"
+                    value={formData.latitude}
+                    onChange={(e) => setFormData({...formData, latitude: e.target.value})}
+                    placeholder="VD: 21.5932" 
+                    className="input-field" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-400">Kinh độ (Longitude)</label>
+                  <input 
+                    type="number" 
+                    step="any"
+                    value={formData.longitude}
+                    onChange={(e) => setFormData({...formData, longitude: e.target.value})}
+                    placeholder="VD: 105.8425" 
                     className="input-field" 
                   />
                 </div>
@@ -513,8 +770,7 @@ function Accommodations() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-400">Mô tả chi tiết</label>
                 <textarea 
-                  required
-                  rows="4"
+                  rows="3"
                   value={formData.description}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
                   placeholder="Nhập tiện nghi, mô tả phòng ốc, dịch vụ đi kèm..." 
@@ -531,7 +787,7 @@ function Accommodations() {
                     min="1" 
                     max="5"
                     value={formData.rating}
-                    onChange={(e) => setFormData({...formData, rating: parseFloat(e.target.value)})}
+                    onChange={(e) => setFormData({...formData, rating: e.target.value === '' ? '' : parseFloat(e.target.value)})}
                     className="input-field" 
                   />
                 </div>

@@ -11,8 +11,7 @@ import {
   Loader2,
   MapPin,
   Star,
-  Tag,
-  FileText
+  Tag
 } from 'lucide-react';
 
 // Modal chi tiết điểm đến
@@ -106,7 +105,7 @@ function Destinations() {
     description: '',
     imageUrl: '',
     imageUrls: [],
-    category: 'Phổ biến',
+    category: 'Lịch sử',
     rating: 4.5,
     highlights: [],
     historicalEvents: [] // [{year, event}]
@@ -143,14 +142,21 @@ function Destinations() {
           method: "POST",
           body: data
         });
+        if (!resp.ok) {
+          throw new Error(`Upload thất bại (${resp.status})`);
+        }
         const result = await resp.json();
+        if (!result.secure_url) {
+          throw new Error(result.error?.message || "Không nhận được URL ảnh");
+        }
         return result.secure_url;
       }));
       // Gộp với ảnh cũ, lưu vào imageUrls (mảng) và imageUrl (ảnh đầu tiên để tương thích)
       const newUrls = [...(formData.imageUrls || (formData.imageUrl ? [formData.imageUrl] : [])), ...uploadedUrls];
-      setFormData({ ...formData, imageUrls: newUrls, imageUrl: newUrls[0] });
+      setFormData({ ...formData, imageUrls: newUrls, imageUrl: newUrls[0] || '' });
     } catch (error) {
       console.error("Lỗi upload:", error);
+      alert("Tải ảnh lên thất bại: " + (error.message || "Vui lòng thử lại!"));
     }
     setUploading(false);
   };
@@ -164,21 +170,20 @@ function Destinations() {
     e.preventDefault();
     setLoading(true);
     try {
+      const parsedRating = parseFloat(formData.rating);
       const dataToSave = {
         name: formData.name,
         location: formData.location,
         description: formData.description,
         imageUrl: formData.imageUrl || formData.imageUrls?.[0] || '',
-        imageUrls: formData.imageUrls || [],
+        imageUrls: (formData.imageUrls || []).filter(Boolean),
         category: formData.category,
-        rating: formData.rating,
+        rating: Number.isNaN(parsedRating) ? 4.5 : Math.min(5, Math.max(1, parsedRating)),
         highlights: formData.highlights || [],
         historicalEvents: formData.historicalEvents || []
       };
-      console.log('Saving data:', dataToSave);
       if (currentDest) {
         await updateDoc(doc(db, "destinations", currentDest.id), dataToSave);
-        console.log('Updated successfully, category:', dataToSave.category);
       } else {
         await addDoc(collection(db, "destinations"), dataToSave);
       }
@@ -187,6 +192,7 @@ function Destinations() {
       resetForm();
     } catch (error) {
       console.error("Lỗi khi lưu:", error);
+      alert("Lưu điểm đến thất bại. Vui lòng thử lại!");
     }
     setLoading(false);
   };
@@ -199,6 +205,7 @@ function Destinations() {
         setDetailDest(null);
       } catch (error) {
         console.error("Lỗi khi xóa:", error);
+        alert("Xóa điểm đến thất bại. Vui lòng thử lại!");
       }
     }
   };
@@ -210,7 +217,7 @@ function Destinations() {
       description: '',
       imageUrl: '',
       imageUrls: [],
-      category: 'Phổ biến',
+      category: 'Lịch sử',
       rating: 4.5,
       highlights: [],
       historicalEvents: []
@@ -383,7 +390,7 @@ function Destinations() {
                     </div>
                   </td>
                   <td className="px-3 py-3 sm:px-6 sm:py-4 text-right">
-                    <div className="flex items-center justify-end gap-1 sm:gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center justify-end gap-1 sm:gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                       <button 
                         onClick={(e) => { e.stopPropagation(); openEditModal(dest); }}
                         className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
@@ -473,6 +480,9 @@ function Destinations() {
                     onChange={(e) => setFormData({...formData, category: e.target.value})}
                     className="input-field"
                   >
+                    {!['Lịch sử', 'Danh thắng', 'Văn hóa', 'Tâm linh', 'Khảo cổ', 'Thiên nhiên'].includes(formData.category) && formData.category && (
+                      <option value={formData.category}>{formData.category}</option>
+                    )}
                     <option>Lịch sử</option>
                     <option>Danh thắng</option>
                     <option>Văn hóa</option>
@@ -489,7 +499,7 @@ function Destinations() {
                     min="1" 
                     max="5"
                     value={formData.rating}
-                    onChange={(e) => setFormData({...formData, rating: parseFloat(e.target.value)})}
+                    onChange={(e) => setFormData({...formData, rating: e.target.value === '' ? '' : parseFloat(e.target.value)})}
                     className="input-field" 
                   />
                 </div>

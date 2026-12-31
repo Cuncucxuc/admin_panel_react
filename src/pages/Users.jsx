@@ -7,7 +7,6 @@ import {
   Mail, 
   Shield, 
   Calendar,
-  MoreVertical,
   Loader2,
   CheckCircle2,
   Plus,
@@ -51,6 +50,7 @@ function Users() {
         fetchUsers();
       } catch (error) {
         console.error("Lỗi khi xóa:", error);
+        alert("Xóa người dùng thất bại. Vui lòng thử lại!");
       }
     }
   };
@@ -75,6 +75,7 @@ function Users() {
       resetForm();
     } catch (error) {
       console.error("Lỗi khi lưu:", error);
+      alert("Lưu người dùng thất bại. Vui lòng thử lại!");
     }
     setLoading(false);
   };
@@ -188,20 +189,20 @@ function Users() {
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2 text-slate-400 text-sm">
                       <Calendar size={14} />
-                      {user.createdAt?.toDate ? user.createdAt.toDate().toLocaleDateString('vi-VN') : '12/05/2026'}
+                      {user.createdAt?.toDate ? user.createdAt.toDate().toLocaleDateString('vi-VN') : 'Không rõ'}
                     </div>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button 
                         onClick={() => openEditModal(user)}
-                        className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                        className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                       >
                         <Edit2 size={18} />
                       </button>
                       <button 
                         onClick={() => handleDelete(user.id)}
-                        className="p-2 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-400 transition-all opacity-0 group-hover:opacity-100"
+                        className="p-2 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-400 transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                       >
                         <Trash2 size={18} />
                       </button>

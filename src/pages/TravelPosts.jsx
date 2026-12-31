@@ -53,6 +53,7 @@ function TravelPosts() {
         fetchPosts();
       } catch (error) {
         console.error("Lỗi khi xóa:", error);
+        alert("Xóa bài đăng thất bại. Vui lòng thử lại!");
       }
     }
   };
@@ -72,12 +73,19 @@ function TravelPosts() {
           method: "POST",
           body: data
         });
+        if (!resp.ok) {
+          throw new Error(`Upload thất bại (${resp.status})`);
+        }
         const result = await resp.json();
+        if (!result.secure_url) {
+          throw new Error(result.error?.message || "Không nhận được URL ảnh");
+        }
         return result.secure_url;
       }));
       setFormData({ ...formData, imageUrls: [...(formData.imageUrls || []), ...uploadedUrls] });
     } catch (error) {
       console.error("Lỗi upload:", error);
+      alert("Tải ảnh lên thất bại: " + (error.message || "Vui lòng thử lại!"));
     }
     setUploading(false);
   };
@@ -107,6 +115,7 @@ function TravelPosts() {
       resetForm();
     } catch (error) {
       console.error("Lỗi khi lưu:", error);
+      alert("Lưu bài đăng thất bại. Vui lòng thử lại!");
     }
     setLoading(false);
   };
@@ -205,7 +214,7 @@ function TravelPosts() {
               <div className="mt-auto pt-4 flex items-center justify-between border-t border-white/5">
                 <div className="flex items-center gap-1 text-xs text-slate-500">
                   <Eye size={14} />
-                  <span>128 lượt xem</span>
+                  <span>{post.views ?? 0} lượt xem</span>
                 </div>
                 <div className="flex gap-2">
                   <button 

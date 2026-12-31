@@ -49,7 +49,7 @@ function Comments() {
       const commentItems = commentsSnap.docs.map((d) => ({
         id: d.id,
         type: 'comment',
-        postId: d.ref.parent.parent.id,
+        postId: d.ref.parent?.parent?.id || '',
         ...d.data(),
         _ref: d.ref
       }));
@@ -84,11 +84,12 @@ function Comments() {
         setItems((prev) => prev.filter((c) => !(c.id === item.id && c.type === item.type)));
       } catch (error) {
         console.error('Lỗi khi xóa:', error);
+        alert('Xóa thất bại. Vui lòng thử lại!');
       }
     }
   };
 
-  const getContent = (c) => c.thrilled || c.comment || c.content || c.text || c.message || '';
+  const getContent = (c) => c.thrilled || c.comment || c.how || c.content || c.text || c.message || '';
 
   const filtered = items.filter((c) => {
     const text = searchText.toLowerCase();
@@ -267,7 +268,7 @@ function Comments() {
                   <td className="px-6 py-4 text-right">
                     <button
                       onClick={() => handleDelete(item)}
-                      className="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-400 transition-all opacity-0 group-hover:opacity-100"
+                      className="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-400 transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                       title="Xóa"
                     >
                       <Trash2 size={18} />

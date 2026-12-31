@@ -7,7 +7,6 @@ import {
   ArrowDownRight,
   Clock,
   X,
-  Image as ImageIcon,
   User,
   Calendar,
   Tag,
@@ -63,6 +62,7 @@ const PostDetailModal = ({ post, onClose, onDelete }) => {
         onClose();
       } catch (error) {
         console.error('Lỗi khi xóa:', error);
+        alert('Xóa bài đăng thất bại. Vui lòng thử lại!');
       }
     }
   };
@@ -153,12 +153,13 @@ const PostDetailModal = ({ post, onClose, onDelete }) => {
 
 const RecentActivity = ({ activities, onDeletePost }) => {
   const [selectedPost, setSelectedPost] = useState(null);
+  const navigate = useNavigate();
 
   return (
     <div className="glass-panel p-6">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-lg font-bold">Hoạt động gần đây</h3>
-        <button className="text-sm text-primary hover:underline">Xem tất cả</button>
+        <button onClick={() => navigate('/posts')} className="text-sm text-primary hover:underline">Xem tất cả</button>
       </div>
       <div className="space-y-4">
         {activities && activities.length > 0 ? activities.map((post) => (
@@ -374,7 +375,10 @@ function Dashboard() {
         {/* Activity */}
         <RecentActivity
           activities={recentActivities}
-          onDeletePost={(id) => setRecentActivities(prev => prev.filter(p => p.id !== id))}
+          onDeletePost={(id) => {
+            setRecentActivities(prev => prev.filter(p => p.id !== id));
+            setStats(prev => ({ ...prev, posts: Math.max(0, prev.posts - 1) }));
+          }}
         />
       </div>
     </div>

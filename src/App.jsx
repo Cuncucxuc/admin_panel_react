@@ -1,4 +1,4 @@
-import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   MapPin, 
@@ -12,7 +12,8 @@ import {
   Moon,
   Compass,
   Map,
-  Hotel
+  Hotel,
+  Bell
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Dashboard from './pages/Dashboard';
@@ -24,6 +25,7 @@ import Comments from './pages/Comments';
 import Tours from './pages/Tours';
 import MapView from './pages/MapView';
 import Accommodations from './pages/Accommodations';
+import Notifications from './pages/Notifications';
 
 const SidebarItem = ({ icon: Icon, label, to, active }) => (
   <Link 
@@ -42,7 +44,10 @@ const SidebarItem = ({ icon: Icon, label, to, active }) => (
 function App() {
   const [isSidebarOpen, setSidebarOpen] = useState(window.innerWidth >= 1024);
   const location = useLocation();
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => {
+    const saved = localStorage.getItem('theme');
+    return saved ? saved === 'dark' : true;
+  });
 
   // Close sidebar on path changes on mobile
   useEffect(() => {
@@ -67,8 +72,10 @@ function App() {
   useEffect(() => {
     if (isDark) {
       document.documentElement.classList.remove('light');
+      localStorage.setItem('theme', 'dark');
     } else {
       document.documentElement.classList.add('light');
+      localStorage.setItem('theme', 'light');
     }
   }, [isDark]);
 
@@ -112,6 +119,7 @@ function App() {
             <SidebarItem icon={Users} label="Người dùng" to="/users" active={location.pathname === '/users'} />
             <SidebarItem icon={Star} label="Đánh giá" to="/reviews" active={location.pathname === '/reviews'} />
             <SidebarItem icon={MessageCircle} label="Bình luận" to="/comments" active={location.pathname === '/comments'} />
+            <SidebarItem icon={Bell} label="Thông báo" to="/notifications" active={location.pathname === '/notifications'} />
             <SidebarItem icon={Map} label="Bản đồ" to="/map" active={location.pathname === '/map'} />
           </nav>
 
@@ -137,10 +145,11 @@ function App() {
           <div className="flex items-center gap-6">
             <button
               onClick={() => setIsDark(!isDark)}
-              className="relative p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-all"
-              title={isDark ? 'Chuyển sang sáng' : 'Chuyển sang tối'}
+              className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-slate-300 hover:text-white transition-all text-sm font-medium"
+              title={isDark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
             >
-              {isDark ? <Sun size={20} /> : <Moon size={20} />}
+              {isDark ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} className="text-primary" />}
+              <span className="hidden sm:inline">{isDark ? 'Sáng' : 'Tối'}</span>
             </button>
             
             <div className="flex items-center gap-3 pl-6 border-l border-white/10">
@@ -168,7 +177,9 @@ function App() {
             <Route path="/users" element={<UsersPage />} />
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/comments" element={<Comments />} />
+            <Route path="/notifications" element={<Notifications />} />
             <Route path="/map" element={<MapView />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </main>

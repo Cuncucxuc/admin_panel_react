@@ -45,6 +45,7 @@ function Notifications() {
       fetchNotifications();
     } catch (error) {
       console.error('Lỗi:', error);
+      alert('Gửi thông báo thất bại. Vui lòng thử lại!');
     }
     setLoading(false);
   };
@@ -56,6 +57,7 @@ function Notifications() {
         setNotifications(prev => prev.filter(n => n.id !== id));
       } catch (error) {
         console.error('Lỗi:', error);
+        alert('Xóa thông báo thất bại. Vui lòng thử lại!');
       }
     }
   };
@@ -121,7 +123,7 @@ function Notifications() {
                     </div>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <button onClick={() => handleDelete(noti.id)} className="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-400 transition-all opacity-0 group-hover:opacity-100">
+                    <button onClick={() => handleDelete(noti.id)} className="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-400 transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                       <Trash2 size={18} />
                     </button>
                   </td>

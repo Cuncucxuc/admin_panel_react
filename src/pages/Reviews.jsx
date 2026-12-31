@@ -65,6 +65,7 @@ function Reviews() {
         setReviews((prev) => prev.filter((r) => r.id !== id));
       } catch (error) {
         console.error('Lỗi khi xóa:', error);
+        alert('Xóa đánh giá thất bại. Vui lòng thử lại!');
       }
     }
   };
@@ -165,7 +166,7 @@ function Reviews() {
                 </div>
                 <button
                   onClick={() => handleDelete(review.id)}
-                  className="p-2 hover:bg-red-500/10 rounded-lg text-slate-600 hover:text-red-400 transition-all opacity-0 group-hover:opacity-100"
+                  className="p-2 hover:bg-red-500/10 rounded-lg text-slate-600 hover:text-red-400 transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                 >
                   <Trash2 size={16} />
                 </button>

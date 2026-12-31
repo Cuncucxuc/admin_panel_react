@@ -6,65 +6,136 @@
   color-scheme: dark;
 }
 
+html.light {
+  color-scheme: light;
+}
+
 /* ===== DARK MODE (default) ===== */
 body {
-  @apply bg-dark text-slate-200 font-sans min-h-screen selection:bg-primary selection:text-white;
+  @apply bg-dark text-slate-200 font-sans min-h-screen selection:bg-primary selection:text-white transition-colors duration-200;
 }
 
 /* ===== LIGHT MODE ===== */
-html.light body {
-  background-color: #f1f5f9;
-  color: #1e293b;
+html.light body,
+html.light .bg-dark {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html.light .bg-dark-lighter {
+  background-color: #ffffff !important;
 }
 
 html.light .glass-panel {
-  background: rgba(255,255,255,0.85) !important;
-  border-color: rgba(0,0,0,0.08) !important;
-  color: #1e293b;
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
+  color: #0f172a;
 }
 
 html.light .glass-card {
-  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.8)) !important;
-  border-color: rgba(0,0,0,0.08) !important;
-  color: #1e293b;
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
+  color: #0f172a;
+}
+
+html.light .glass-card:hover {
+  border-color: rgba(59, 130, 246, 0.45) !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
 }
 
 html.light aside {
   background-color: #ffffff !important;
-  border-color: rgba(0,0,0,0.08) !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 1px 0 8px rgba(15, 23, 42, 0.04);
 }
 
 html.light header {
-  background-color: rgba(255,255,255,0.8) !important;
-  border-color: rgba(0,0,0,0.08) !important;
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  border-color: #e2e8f0 !important;
 }
 
 html.light .input-field {
-  background: rgba(0,0,0,0.04) !important;
-  border-color: rgba(0,0,0,0.12) !important;
-  color: #1e293b !important;
-  padding-left: inherit;
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
 }
 
-/* Giữ padding-left khi có pl-* class */
-html.light .pl-10 { padding-left: 2.5rem !important; }
-html.light .pl-4  { padding-left: 1rem !important; }
+html.light .input-field::placeholder {
+  color: #94a3b8 !important;
+}
 
-html.light .text-slate-400 { color: #64748b !important; }
-html.light .text-slate-500 { color: #94a3b8 !important; }
-html.light .text-white { color: #1e293b !important; }
-html.light .text-slate-200 { color: #334155 !important; }
-html.light .text-slate-300 { color: #475569 !important; }
-html.light .divide-white\/5 > * { border-color: rgba(0,0,0,0.06) !important; }
-html.light .border-white\/5 { border-color: rgba(0,0,0,0.06) !important; }
-html.light .border-white\/10 { border-color: rgba(0,0,0,0.1) !important; }
-html.light .bg-white\/5 { background: rgba(0,0,0,0.04) !important; }
-html.light .bg-white\/10 { background: rgba(0,0,0,0.06) !important; }
-html.light .hover\:bg-white\/5:hover { background: rgba(0,0,0,0.04) !important; }
-html.light .hover\:bg-white\/\[0\.02\]:hover { background: rgba(0,0,0,0.02) !important; }
-html.light .hover\:bg-white\/\[0\.04\]:hover { background: rgba(0,0,0,0.04) !important; }
+html.light .input-field:focus {
+  background-color: #ffffff !important;
+  border-color: #3b82f6 !important;
+}
+
+html.light select.input-field option,
+html.light select.input-field optgroup {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+/* Text colors in Light Mode */
+html.light .text-white { color: #0f172a !important; }
+html.light .text-slate-200 { color: #1e293b !important; }
+html.light .text-slate-300 { color: #334155 !important; }
+html.light .text-slate-400 { color: #475569 !important; }
+html.light .text-slate-500 { color: #64748b !important; }
+html.light .text-slate-600 { color: #64748b !important; }
+
+/* Hover text colors in Light Mode */
+html.light .hover\:text-white:hover { color: #0f172a !important; }
+
+/* Keep white text on colored buttons & active sidebar items */
+html.light .bg-primary,
+html.light .bg-primary *,
+html.light .btn-primary,
+html.light .btn-primary *,
+html.light .bg-red-500,
+html.light .bg-red-500 *,
+html.light .bg-black\/40 {
+  color: #ffffff !important;
+}
+
+html.light .btn-secondary {
+  background-color: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+
+html.light .btn-secondary:hover {
+  background-color: #cbd5e1 !important;
+}
+
+/* Status & accent colors readable on light backgrounds */
+html.light .text-emerald-400 { color: #059669 !important; }
+html.light .text-amber-400 { color: #d97706 !important; }
+html.light .text-red-400 { color: #dc2626 !important; }
+html.light .text-yellow-400 { color: #ca8a04 !important; }
+html.light .text-accent { color: #d97706 !important; }
+html.light .text-secondary { color: #059669 !important; }
+
+/* Table headers, borders, subtle surfaces in Light Mode */
+html.light thead tr {
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+html.light .divide-white\/5 > * { border-color: #e2e8f0 !important; }
+html.light .border-white\/5 { border-color: #e2e8f0 !important; }
+html.light .border-white\/10 { border-color: #e2e8f0 !important; }
+html.light .bg-white\/5 { background-color: #f1f5f9 !important; }
+html.light .bg-white\/10 { background-color: #e2e8f0 !important; }
+html.light .hover\:bg-white\/5:hover { background-color: #f1f5f9 !important; }
+html.light .hover\:bg-white\/10:hover { background-color: #e2e8f0 !important; }
+html.light .hover\:bg-white\/\[0\.02\]:hover { background-color: #f8fafc !important; }
+html.light .hover\:bg-white\/\[0\.04\]:hover { background-color: #f8fafc !important; }
+
+/* Scrollbar in Light Mode */
 html.light ::-webkit-scrollbar-track { background: #f1f5f9 !important; }
-html.light ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15) !important; }
+html.light ::-webkit-scrollbar-thumb { background: #cbd5e1 !important; }
+html.light ::-webkit-scrollbar-thumb:hover { background: #94a3b8 !important; }
 
 h1, h2, h3, h4, h5, h6 {
   @apply font-outfit font-bold;

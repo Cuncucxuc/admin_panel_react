@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { db } from '../firebase/config';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import {
-  Plus, Compass, Trash2, Edit2, X, Loader2, MapPin, GripVertical
+  Plus, Compass, Trash2, Edit2, X, Loader2, MapPin
 } from 'lucide-react';
 
 function Tours() {
@@ -14,7 +14,7 @@ function Tours() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    stops: [] // mảng destinationId
+    stops: [] // mảng tên điểm đến
   });
 
   useEffect(() => {
@@ -49,6 +49,7 @@ function Tours() {
       fetchData();
     } catch (error) {
       console.error('Lỗi:', error);
+      alert('Lưu tuyến du lịch thất bại. Vui lòng thử lại!');
     }
     setLoading(false);
   };
@@ -60,6 +61,7 @@ function Tours() {
         setTours(prev => prev.filter(t => t.id !== id));
       } catch (error) {
         console.error('Lỗi:', error);
+        alert('Xóa tuyến du lịch thất bại. Vui lòng thử lại!');
       }
     }
   };
@@ -126,7 +128,7 @@ function Tours() {
                 <h3 className="text-lg font-bold text-white">{tour.name}</h3>
                 <p className="text-sm text-slate-400 mt-1 line-clamp-2">{tour.description}</p>
               </div>
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                 <button onClick={() => openEdit(tour)} className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white">
                   <Edit2 size={16} />
                 </button>
